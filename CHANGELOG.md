@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Postgres: deleting a row a `RESTRICT` foreign key still points at answers `409 still_referenced`, as with the default `NO ACTION`, instead of `500 internal`.
+
 ## [0.5.0] - 2026-11-03
 
 ### Added

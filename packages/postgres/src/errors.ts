@@ -4,6 +4,7 @@ const CODES: Record<string, [number, string]> = {
     '42501': [403, 'forbidden'],
     '23505': [409, 'duplicate'],
     '23503': [409, 'reference_missing'],
+    '23001': [409, 'still_referenced'],
     '23502': [400, 'value_required'],
     '23514': [400, 'value_rejected'],
     '22P02': [400, 'invalid_value'],
