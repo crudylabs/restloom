@@ -1,6 +1,6 @@
 {
   "name": "@crudy/restloom-postgres",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Postgres dialect for restloom",
   "keywords": ["restloom", "postgres", "postgresql", "rest", "api"],
@@ -19,7 +19,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@crudy/restloom": "^0.5.0",
+    "@crudy/restloom": "^0.5.1",
     "pg": "^8.16.0"
   },
   "devDependencies": {

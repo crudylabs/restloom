@@ -1,6 +1,6 @@
 {
   "name": "@crudy/restloom-fastify",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Fastify adapter for restloom",
   "keywords": [
@@ -37,7 +37,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@crudy/restloom": "^0.5.0"
+    "@crudy/restloom": "^0.5.1"
   },
   "peerDependencies": {
     "fastify": "^5.0.0"

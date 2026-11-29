@@ -1,6 +1,6 @@
 {
   "name": "@crudy/restloom-mssql",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "SQL Server dialect for restloom",
   "keywords": [
@@ -38,7 +38,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@crudy/restloom": "^0.5.0",
+    "@crudy/restloom": "^0.5.1",
     "mssql": "^12.7.10"
   },
   "devDependencies": {
