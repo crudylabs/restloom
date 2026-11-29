@@ -6,7 +6,10 @@ import { typed } from './values.js';
 
 export type Row = Map<string, unknown>;
 
-/** A body value as a value to bind, checked against the column's type the same way a query value is. */
+/**
+ * A body value as a value to bind, checked against the column's type the same way a query value is.
+ * An array column takes a JSON array of scalars, bound as an array, or the database's own array text.
+ */
 function bodyValue(v: unknown, c: Column): unknown {
     if (v === null) return null;
     const type: LogicalType = c.type;
@@ -18,6 +21,11 @@ function bodyValue(v: unknown, c: Column): unknown {
     if (type === 'integer' || type === 'number') {
         if (typeof v === 'number' && Number.isFinite(v) && (type === 'number' || Number.isInteger(v))) return v;
         if (typeof v === 'string') return typed(v, type, c.name);
+        throw badRequest('invalid_value', c.name);
+    }
+    if (type === 'array') {
+        if (Array.isArray(v) && v.every((x) => x === null || ['string', 'number', 'boolean'].includes(typeof x))) return v;
+        if (typeof v === 'string') return v;
         throw badRequest('invalid_value', c.name);
     }
     if (typeof v !== 'string') throw badRequest('invalid_value', c.name);

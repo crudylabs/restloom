@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Fixed
+- A write body may give an array column a JSON array of strings, numbers, booleans or nulls, bound as an array, as a procedure argument already could; before, only the database's array text was accepted and a JSON array answered `400 invalid_value`.
 - Postgres: deleting a row a `RESTRICT` foreign key still points at answers `409 still_referenced`, as with the default `NO ACTION`, instead of `500 internal`.
 
 ## [0.5.0] - 2026-11-03
