@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { createREST } from '../packages/core/dist/index.js';
 import { postgres } from '../packages/postgres/dist/index.js';
 import { examples, run } from './examples.mjs';
-import { PAGES, optionsFor } from './pages.mjs';
+import { OPTIONS, PAGES, optionsFor } from './pages.mjs';
 
 const require = createRequire(new URL('../packages/postgres/package.json', import.meta.url));
 const { Pool } = require('pg');
@@ -66,5 +66,25 @@ describe('postgres arrays, regular expressions and GET procedures', { skip: !url
         assert.deepEqual((await get('/tags/home/todos')).body.map((r) => r.id), [2, 4]);
         const post = await rest.handle({ method: 'POST', path: '/tags/home/todos', query: new URLSearchParams(), headers: {}, body: {}, context: undefined });
         assert.equal(post.status, 405);
+    });
+});
+
+describe('postgres deletes a reader can see but not remove', { skip: !url && 'RESTLOOM_PG_URL is not set' }, () => {
+    let rest;
+    before(async () => {
+        await pool.query(fixture);
+        await pool.query(`CREATE FUNCTION demo.keep_ferns() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN IF OLD.title LIKE '%ferns%' THEN RETURN NULL; END IF; RETURN OLD; END $$;
+            CREATE TRIGGER keep_ferns BEFORE DELETE ON demo.steps FOR EACH ROW EXECUTE FUNCTION demo.keep_ferns();`);
+        rest = createREST({ db: postgres(pool), ...OPTIONS });
+    });
+    const del = (qs) => rest.handle({ method: 'DELETE', path: '/steps', query: new URLSearchParams(qs), headers: { prefer: 'return=representation' }, context: undefined });
+
+    test('a bulk delete answers only the rows it removed, even when the select leaves out the key', async () => {
+        const res = await del('todo_id=eq.1&select=title');
+        assert.equal(res.status, 200);
+        assert.deepEqual(res.body, [{ title: 'Buy a watering can' }]);
+        const left = await pool.query('SELECT title FROM demo.steps WHERE todo_id = 1');
+        assert.deepEqual(left.rows, [{ title: 'Water the ferns' }]);
     });
 });

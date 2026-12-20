@@ -111,14 +111,43 @@ export async function update(c: WriteContext, id: string | undefined): Promise<R
     return id !== undefined ? { ...back, body: (back.body as unknown[])[0] } : back;
 }
 
+/** The read a DELETE answers with: the request's select plus any key column it left out, to match the deleted rows. */
+function selectWithKeys(c: WriteContext): { query: URLSearchParams; added: string[] } {
+    const query = selectOnly(c.request, c.limits.maxPage);
+    const select = query.get('select');
+    if (!select) return { query, added: [] };
+    const top: string[] = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i <= select.length; i++) {
+        const ch = select[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if ((ch === ',' && depth === 0) || i === select.length) { top.push(select.slice(start, i).trim()); start = i + 1; }
+    }
+    if (top.includes('*')) return { query, added: [] };
+    const named = new Set(top.filter((t) => !t.includes('(')).map((t) => t.split('::')[0].split(':').pop()!.trim()));
+    const added = c.resource.key.filter((k) => !named.has(k));
+    if (added.length) query.set('select', [select, ...added].join(','));
+    return { query, added };
+}
+
+const keyOf = (resource: Resource, row: Record<string, unknown>) => JSON.stringify(resource.key.map((k) => String(row[k])));
+
 export async function remove(c: WriteContext, id: string | undefined): Promise<RestResponse> {
     if (!c.resource.write.delete) throw new RestError(405, 'method_not_allowed');
     const where = [...c.scope(c.resource), ...target(c, id)];
-    const before = wantsRows(c.request)
-        ? await readRows(c.db, c.tx, c.resource, { ...c.request, query: selectOnly(c.request, c.limits.maxPage) }, c.limits, c.scope, undefined, where)
+    const shape = wantsRows(c.request) ? selectWithKeys(c) : null;
+    const before = shape
+        ? await readRows(c.db, c.tx, c.resource, { ...c.request, query: shape.query }, c.limits, c.scope, undefined, where)
         : null;
     const keys = await writeByKeys(c, where, (w) => c.db.renderer.delete(c.resource, w, c.db.renderer.context(c.scope)));
     if (id !== undefined && keys.length === 0) throw notFound();
-    if (!before) return { status: 204, headers: {}, body: undefined };
-    return { status: 200, headers: {}, body: id !== undefined ? (before.body as unknown[])[0] : before.body };
+    if (!before || !shape) return { status: 204, headers: {}, body: undefined };
+    // A row the caller can read is not always one the database lets them delete (a policy, a trigger):
+    // answer only with the rows the DELETE reached.
+    const gone = new Set(keys.map((k) => keyOf(c.resource, k)));
+    const rows = (before.body as Record<string, unknown>[])
+        .filter((r) => gone.has(keyOf(c.resource, r)))
+        .map((r) => (shape.added.length ? Object.fromEntries(Object.entries(r).filter(([col]) => !shape.added.includes(col))) : r));
+    return { status: 200, headers: {}, body: id !== undefined ? rows[0] : rows };
 }
