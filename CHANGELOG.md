@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-21
+
 ### Fixed
 - A bulk `DELETE` with `Prefer: return=representation` answers only the rows the database removed. Before, it answered every row the filter could read, so a row kept by a row-level security policy or a `BEFORE DELETE` trigger was reported as deleted.
 
